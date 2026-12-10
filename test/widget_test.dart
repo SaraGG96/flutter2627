@@ -85,6 +85,48 @@ void main() {
     }
   });
 
+  testWidgets('summary shows incomes, expenses, and remaining balance', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'ingresos': jsonEncode([
+        {
+          'descripcion': 'Nómina',
+          'importe': 2000.0,
+          'categoria': 'Salario',
+          'fecha': '2026-01-02T00:00:00.000',
+          'recibido': true,
+        },
+        {
+          'descripcion': 'Venta',
+          'importe': 150.0,
+          'categoria': 'Ventas',
+          'fecha': '2026-01-03T00:00:00.000',
+          'recibido': true,
+        },
+      ]),
+      'gastos': jsonEncode([
+        {
+          'descripcion': 'Alquiler',
+          'importe': 500.0,
+          'categoria': 'Vivienda',
+          'fecha': '2026-01-04T00:00:00.000',
+          'pagado': true,
+        },
+      ]),
+    });
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Resumen'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nómina'), findsOneWidget);
+    expect(find.text('Venta'), findsOneWidget);
+    expect(find.text('Alquiler'), findsOneWidget);
+    expect(find.text('€ 1650,00'), findsOneWidget);
+  });
+
   testWidgets('new income and expense buttons use the same style', (
     WidgetTester tester,
   ) async {
