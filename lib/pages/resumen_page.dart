@@ -46,6 +46,76 @@ class ResumenPageState extends State<ResumenPage> {
   String _formatearImporte(double importe) =>
       '€ ${importe.toStringAsFixed(2).replaceAll('.', ',')}';
 
+  Widget _construirResumenTotal(BuildContext context) {
+    final colorBalance = _dineroRestante < 0
+        ? const Color(0xFFC62828)
+        : const Color(0xFF2E7D32);
+
+    return Card(
+      color: const Color.fromARGB(255, 255, 244, 252),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            Text(
+              'Balance total',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _formatearImporte(_dineroRestante),
+              key: const Key('remaining-balance'),
+              style: TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.bold,
+                color: colorBalance,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              key: const Key('summary-totals'),
+              children: [
+                Expanded(
+                  child: _construirTotalMovimiento(
+                    titulo: 'Ingresos',
+                    total: _totalIngresos,
+                    color: const Color(0xFF2E7D32),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _construirTotalMovimiento(
+                    titulo: 'Gastos',
+                    total: _totalGastos,
+                    color: const Color(0xFFC62828),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _construirTotalMovimiento({
+    required String titulo,
+    required double total,
+    required Color color,
+  }) {
+    return Column(
+      children: [
+        Text(titulo, style: const TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 4),
+        Text(
+          _formatearImporte(total),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontWeight: FontWeight.bold, color: color),
+        ),
+      ],
+    );
+  }
+
   Widget _construirEncabezado(String titulo, double total, Color color) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 16, 8, 4),
@@ -96,6 +166,7 @@ class ResumenPageState extends State<ResumenPage> {
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             children: [
+              _construirResumenTotal(context),
               _construirEncabezado(
                 'Ingresos',
                 _totalIngresos,
@@ -133,40 +204,6 @@ class ResumenPageState extends State<ResumenPage> {
                   ),
                 ),
             ],
-          ),
-        ),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            border: Border(
-              top: BorderSide(color: Theme.of(context).dividerColor),
-            ),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Dinero restante',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                Text(
-                  _formatearImporte(_dineroRestante),
-                  key: const Key('remaining-balance'),
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: _dineroRestante < 0
-                        ? const Color(0xFFC62828)
-                        : const Color(0xFF2E7D32),
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ],

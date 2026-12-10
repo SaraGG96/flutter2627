@@ -125,6 +125,16 @@ void main() {
     expect(find.text('Venta'), findsOneWidget);
     expect(find.text('Alquiler'), findsOneWidget);
     expect(find.text('€ 1650,00'), findsOneWidget);
+
+    final balanceTop = tester
+        .getTopLeft(find.byKey(const Key('remaining-balance')))
+        .dy;
+    final totalsTop = tester
+        .getTopLeft(find.byKey(const Key('summary-totals')))
+        .dy;
+    final firstMovementTop = tester.getTopLeft(find.text('Nómina')).dy;
+    expect(balanceTop, lessThan(totalsTop));
+    expect(totalsTop, lessThan(firstMovementTop));
   });
 
   testWidgets('new income and expense buttons use the same style', (
