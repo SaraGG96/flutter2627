@@ -38,10 +38,35 @@ class _GastosPageState extends State<GastosPage> {
 
   void _abrirFormulario() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      MaterialPageRoute<Gasto>(
         builder: (context) => NuevoGastoPage(onGuardar: _agregarGasto),
       ),
     );
+  }
+
+  Future<void> _editarGasto(int index) async {
+    final gastoEditado = await Navigator.of(context).push<Gasto>(
+      MaterialPageRoute<Gasto>(
+        builder: (context) => NuevoGastoPage(gasto: _gastos[index]),
+      ),
+    );
+    if (gastoEditado == null || !mounted) return;
+
+    final gastosActualizados = List<Gasto>.of(_gastos)..[index] = gastoEditado;
+    try {
+      await _repositorio.guardarGastos(gastosActualizados);
+    } on StateError {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo guardar el gasto')),
+      );
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _gastos[index] = gastoEditado;
+    });
   }
 
   Future<void> _agregarGasto(Gasto gasto) async {
@@ -198,6 +223,9 @@ class _GastosPageState extends State<GastosPage> {
                         onTap: _seleccionandoGastos
                             ? () => _alternarSeleccion(gasto)
                             : null,
+                        onLongPress: _seleccionandoGastos
+                            ? null
+                            : () => _editarGasto(index),
                         leading: _seleccionandoGastos
                             ? Checkbox(
                                 value: _gastosSeleccionados.contains(gasto),

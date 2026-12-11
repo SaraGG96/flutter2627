@@ -52,7 +52,7 @@ class ResumenPageState extends State<ResumenPage> {
         : const Color(0xFF2E7D32);
 
     return Card(
-      color: const Color.fromARGB(255, 255, 244, 252),
+      color: const Color(0xFFF0F5F1),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(

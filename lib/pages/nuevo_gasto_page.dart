@@ -4,9 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../models/gasto.dart';
 
 class NuevoGastoPage extends StatefulWidget {
-  const NuevoGastoPage({super.key, required this.onGuardar});
+  const NuevoGastoPage({super.key, this.onGuardar, this.gasto});
 
-  final Future<void> Function(Gasto gasto) onGuardar;
+  final Future<void> Function(Gasto gasto)? onGuardar;
+  final Gasto? gasto;
 
   @override
   State<NuevoGastoPage> createState() => _NuevoGastoPageState();
@@ -28,6 +29,19 @@ class _NuevoGastoPageState extends State<NuevoGastoPage> {
   String? _categoria;
   DateTime _fecha = DateTime.now();
   bool _pagado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final gasto = widget.gasto;
+    if (gasto != null) {
+      _descripcionController.text = gasto.descripcion;
+      _importeController.text = gasto.importe.toString();
+      _categoria = gasto.categoria;
+      _fecha = gasto.fecha;
+      _pagado = gasto.pagado;
+    }
+  }
 
   @override
   void dispose() {
@@ -96,7 +110,7 @@ class _NuevoGastoPageState extends State<NuevoGastoPage> {
 
   Future<void> _guardarGasto() async {
     if (_formKey.currentState!.validate()) {
-      final gasto = Gasto(
+      final gastoGuardado = Gasto(
         descripcion: _descripcionController.text.trim(),
         importe: double.parse(
           _importeController.text.trim().replaceAll(',', '.'),
@@ -106,7 +120,7 @@ class _NuevoGastoPageState extends State<NuevoGastoPage> {
         pagado: _pagado,
       );
       try {
-        await widget.onGuardar(gasto);
+        await widget.onGuardar?.call(gastoGuardado);
       } on StateError {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -115,7 +129,7 @@ class _NuevoGastoPageState extends State<NuevoGastoPage> {
         return;
       }
       if (!mounted) return;
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(gastoGuardado);
     }
   }
 
@@ -134,7 +148,9 @@ class _NuevoGastoPageState extends State<NuevoGastoPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Nuevo gasto')),
+      appBar: AppBar(
+        title: Text(widget.gasto == null ? 'Nuevo gasto' : 'Editar gasto'),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Form(

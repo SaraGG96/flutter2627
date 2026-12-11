@@ -15,9 +15,7 @@ class MyApp extends StatelessWidget {
       title: 'Control de gastos',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color.fromARGB(255, 177, 91, 199),
-        ),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF456B5D)),
       ),
       home: const InicioPage(),
     );
@@ -107,27 +105,91 @@ class _InicioDashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Padding(
-        padding: EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.wallet, size: 80),
-            SizedBox(height: 24),
-            Text(
-              'Bienvenido',
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-            ),
-            SizedBox(height: 16),
-            Text(
-              'Página de inicio.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 18, color: Colors.black),
-            ),
-          ],
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ColorFiltered(
+          colorFilter: const ColorFilter.matrix([
+            0.843,
+            0.143,
+            0.014,
+            0,
+            0,
+            0.043,
+            0.942,
+            0.014,
+            0,
+            0,
+            0.043,
+            0.143,
+            0.814,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+          ]),
+          child: Image.asset('images/savings_home.jpg', fit: BoxFit.cover),
         ),
-      ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 420),
+              padding: const EdgeInsets.all(32),
+              decoration: BoxDecoration(
+                color: const Color(0xEAF8F6F0),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: const Color(0xBFFFFFFF)),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x26000000),
+                    blurRadius: 24,
+                    offset: Offset(0, 12),
+                  ),
+                ],
+              ),
+              child: const Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 44,
+                    height: 4,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Color(0xFFC69B55),
+                        borderRadius: BorderRadius.all(Radius.circular(2)),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 20),
+                  Text(
+                    'Bienvenido',
+                    style: TextStyle(
+                      color: Color(0xFF173B35),
+                      fontSize: 36,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    'Esta es la página de inicio',
+                    style: TextStyle(
+                      color: Color(0xFF53615C),
+                      fontSize: 18,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

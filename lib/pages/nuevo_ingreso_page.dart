@@ -3,9 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../models/ingreso.dart';
 
 class NuevoIngresoPage extends StatefulWidget {
-  const NuevoIngresoPage({super.key, required this.onGuardar});
+  const NuevoIngresoPage({super.key, this.onGuardar, this.ingreso});
 
-  final Future<void> Function(Ingreso ingreso) onGuardar;
+  final Future<void> Function(Ingreso ingreso)? onGuardar;
+  final Ingreso? ingreso;
 
   @override
   State<NuevoIngresoPage> createState() => _NuevoIngresoPageState();
@@ -26,6 +27,19 @@ class _NuevoIngresoPageState extends State<NuevoIngresoPage> {
   String? _categoria;
   DateTime _fecha = DateTime.now();
   bool _recibido = true;
+
+  @override
+  void initState() {
+    super.initState();
+    final ingreso = widget.ingreso;
+    if (ingreso != null) {
+      _descripcionController.text = ingreso.descripcion;
+      _importeController.text = ingreso.importe.toString();
+      _categoria = ingreso.categoria;
+      _fecha = ingreso.fecha;
+      _recibido = ingreso.recibido;
+    }
+  }
 
   @override
   void dispose() {
@@ -52,7 +66,7 @@ class _NuevoIngresoPageState extends State<NuevoIngresoPage> {
   Future<void> _guardarIngreso() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final ingreso = Ingreso(
+    final ingresoGuardado = Ingreso(
       descripcion: _descripcionController.text.trim(),
       importe: double.parse(
         _importeController.text.trim().replaceAll(',', '.'),
@@ -62,7 +76,7 @@ class _NuevoIngresoPageState extends State<NuevoIngresoPage> {
       recibido: _recibido,
     );
     try {
-      await widget.onGuardar(ingreso);
+      await widget.onGuardar?.call(ingresoGuardado);
     } on StateError {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -71,7 +85,7 @@ class _NuevoIngresoPageState extends State<NuevoIngresoPage> {
       return;
     }
     if (!mounted) return;
-    Navigator.of(context).pop();
+    Navigator.of(context).pop(ingresoGuardado);
   }
 
   Future<void> _seleccionarFecha() async {
@@ -89,7 +103,11 @@ class _NuevoIngresoPageState extends State<NuevoIngresoPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Nuevo ingreso')),
+      appBar: AppBar(
+        title: Text(
+          widget.ingreso == null ? 'Nuevo ingreso' : 'Editar ingreso',
+        ),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Form(

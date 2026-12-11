@@ -38,10 +38,36 @@ class _IngresosPageState extends State<IngresosPage> {
 
   void _abrirFormulario() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      MaterialPageRoute<Ingreso>(
         builder: (context) => NuevoIngresoPage(onGuardar: _agregarIngreso),
       ),
     );
+  }
+
+  Future<void> _editarIngreso(int index) async {
+    final ingresoEditado = await Navigator.of(context).push<Ingreso>(
+      MaterialPageRoute<Ingreso>(
+        builder: (context) => NuevoIngresoPage(ingreso: _ingresos[index]),
+      ),
+    );
+    if (ingresoEditado == null || !mounted) return;
+
+    final ingresosActualizados = List<Ingreso>.of(_ingresos)
+      ..[index] = ingresoEditado;
+    try {
+      await _repositorio.guardarIngresos(ingresosActualizados);
+    } on StateError {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo guardar el ingreso')),
+      );
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _ingresos[index] = ingresoEditado;
+    });
   }
 
   Future<void> _agregarIngreso(Ingreso ingreso) async {
@@ -200,6 +226,9 @@ class _IngresosPageState extends State<IngresosPage> {
                         onTap: _seleccionandoIngresos
                             ? () => _alternarSeleccion(ingreso)
                             : null,
+                        onLongPress: _seleccionandoIngresos
+                            ? null
+                            : () => _editarIngreso(index),
                         leading: _seleccionandoIngresos
                             ? Checkbox(
                                 value: _ingresosSeleccionados.contains(ingreso),

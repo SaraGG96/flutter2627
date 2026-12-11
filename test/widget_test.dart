@@ -85,6 +85,24 @@ void main() {
     }
   });
 
+  testWidgets('home shows the savings image without the old content', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Inicio'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.image(const AssetImage('images/savings_home.jpg')),
+      findsOneWidget,
+    );
+    expect(find.text('Bienvenido'), findsOneWidget);
+    expect(find.text('Esta es la página de inicio'), findsOneWidget);
+    expect(find.text('Página de inicio.'), findsNothing);
+    expect(find.byIcon(Icons.wallet), findsNothing);
+  });
+
   testWidgets('summary shows incomes, expenses, and remaining balance', (
     WidgetTester tester,
   ) async {
@@ -201,6 +219,75 @@ void main() {
     final ingresos = jsonDecode(preferencias.getString('ingresos')!) as List;
     expect(ingresos.single['descripcion'], 'Nómina');
     expect(preferencias.getString('gastos'), isNull);
+  });
+
+  testWidgets('long press edits and persists an income', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'ingresos': jsonEncode([
+        {
+          'descripcion': 'Nómina',
+          'importe': 1500.0,
+          'categoria': 'Salario',
+          'fecha': '2026-01-02T00:00:00.000',
+          'recibido': false,
+        },
+      ]),
+    });
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ingresos'));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('Nómina'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Editar ingreso'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const Key('income-description-field')),
+          )
+          .controller!
+          .text,
+      'Nómina',
+    );
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const Key('income-amount-field')))
+          .controller!
+          .text,
+      '1500.0',
+    );
+    expect(
+      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+      false,
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('income-description-field')),
+      'Nómina actualizada',
+    );
+    await tester.enterText(
+      find.byKey(const Key('income-amount-field')),
+      '1600',
+    );
+    await tester.ensureVisible(find.byKey(const Key('income-save-button')));
+    await tester.tap(find.byKey(const Key('income-save-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nómina'), findsNothing);
+    expect(find.text('Nómina actualizada'), findsOneWidget);
+    expect(find.text('€ 1600,00'), findsOneWidget);
+
+    final preferencias = await SharedPreferences.getInstance();
+    final ingresos = jsonDecode(preferencias.getString('ingresos')!) as List;
+    expect(ingresos.single['descripcion'], 'Nómina actualizada');
+    expect(ingresos.single['importe'], 1600);
+    expect(ingresos.single['categoria'], 'Salario');
+    expect(ingresos.single['fecha'], '2026-01-02T00:00:00.000');
+    expect(ingresos.single['recibido'], false);
   });
 
   testWidgets('selects and deletes individual and all incomes', (
@@ -384,6 +471,64 @@ void main() {
 
     expect(find.text('Libro'), findsOneWidget);
     expect(find.text('Cuaderno'), findsOneWidget);
+  });
+
+  testWidgets('long press edits and persists an expense', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'gastos': jsonEncode([
+        {
+          'descripcion': 'Libro',
+          'importe': 12.5,
+          'categoria': 'Educación',
+          'fecha': '2026-01-02T00:00:00.000',
+          'pagado': true,
+        },
+      ]),
+    });
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('Libro'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Editar gasto'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const Key('description-field')))
+          .controller!
+          .text,
+      'Libro',
+    );
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const Key('amount-field')))
+          .controller!
+          .text,
+      '12.5',
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('description-field')),
+      'Libro actualizado',
+    );
+    await tester.enterText(find.byKey(const Key('amount-field')), '20');
+    await tester.ensureVisible(find.byKey(const Key('save-button')));
+    await tester.tap(find.byKey(const Key('save-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Libro'), findsNothing);
+    expect(find.text('Libro actualizado'), findsOneWidget);
+    expect(find.text('€ 20,00'), findsOneWidget);
+
+    final preferencias = await SharedPreferences.getInstance();
+    final gastos = jsonDecode(preferencias.getString('gastos')!) as List;
+    expect(gastos.single['descripcion'], 'Libro actualizado');
+    expect(gastos.single['importe'], 20);
+    expect(gastos.single['categoria'], 'Educación');
+    expect(gastos.single['fecha'], '2026-01-02T00:00:00.000');
+    expect(gastos.single['pagado'], true);
   });
 
   testWidgets('selects and deletes individual and all expenses', (
