@@ -5,9 +5,23 @@ import 'package:material_ui/material_ui.dart';
 import 'pages/gastos_page.dart';
 import 'pages/ingresos_page.dart';
 import 'pages/resumen_page.dart';
+import 'pages/ajustes_page.dart';
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  ThemeMode _themeMode = ThemeMode.light;
+
+  void _cambiarTema(bool modoOscuro) {
+    setState(() {
+      _themeMode = modoOscuro ? ThemeMode.dark : ThemeMode.light;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -17,13 +31,22 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF456B5D)),
       ),
-      home: const InicioPage(),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF456B5D),
+          brightness: Brightness.dark,
+        ),
+      ),
+      themeMode: _themeMode,
+      home: InicioPage(onCambiarTema: _cambiarTema),
     );
   }
 }
 
 class InicioPage extends StatefulWidget {
-  const InicioPage({super.key});
+  const InicioPage({super.key, required this.onCambiarTema});
+
+  final ValueChanged<bool> onCambiarTema;
 
   @override
   State<InicioPage> createState() => _InicioPageState();
@@ -35,8 +58,8 @@ class _InicioPageState extends State<InicioPage> {
 
   static const _titulos = [
     'Inicio',
-    'Control de ingresos',
-    'Control de gastos',
+    'Control de Ingresos',
+    'Control de Gastos',
     'Resumen',
     'Ajustes',
   ];
@@ -46,6 +69,13 @@ class _InicioPageState extends State<InicioPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_titulos[_indiceSeleccionado]),
+        leading: _indiceSeleccionado == 4
+            ? IconButton(
+                tooltip: 'Volver al inicio',
+                onPressed: () => setState(() => _indiceSeleccionado = 0),
+                icon: const Icon(Icons.arrow_back),
+              )
+            : null,
         backgroundColor: Theme.of(context).colorScheme.primary,
         foregroundColor: const Color.fromARGB(255, 218, 213, 213),
       ),
@@ -56,9 +86,7 @@ class _InicioPageState extends State<InicioPage> {
           const IngresosPage(),
           const GastosPage(),
           ResumenPage(key: _resumenKey),
-          const _PaginaInformativa(
-            mensaje: 'Los ajustes estarán disponibles próximamente.',
-          ),
+          AjustesPage(onCambiarTema: widget.onCambiarTema),
         ],
       ),
       bottomNavigationBar: BottomNavigationBar(
@@ -190,22 +218,6 @@ class _InicioDashboard extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _PaginaInformativa extends StatelessWidget {
-  const _PaginaInformativa({required this.mensaje});
-
-  final String mensaje;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(mensaje, textAlign: TextAlign.center),
-      ),
     );
   }
 }

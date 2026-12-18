@@ -141,7 +141,6 @@ void main() {
 
     expect(find.text('Nómina'), findsOneWidget);
     expect(find.text('Venta'), findsOneWidget);
-    expect(find.text('Alquiler'), findsOneWidget);
     expect(find.text('€ 1650,00'), findsOneWidget);
 
     final balanceTop = tester
@@ -153,6 +152,89 @@ void main() {
     final firstMovementTop = tester.getTopLeft(find.text('Nómina')).dy;
     expect(balanceTop, lessThan(totalsTop));
     expect(totalsTop, lessThan(firstMovementTop));
+
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.text('Alquiler'), findsOneWidget);
+  });
+
+  testWidgets('summary balance card follows the dark theme', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajustes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Resumen'));
+    await tester.pumpAndSettle();
+
+    final tarjeta = tester.widget<Card>(
+      find
+          .ancestor(
+            of: find.byKey(const Key('remaining-balance')),
+            matching: find.byType(Card),
+          )
+          .first,
+    );
+    final tema = Theme.of(
+      tester.element(find.byKey(const Key('remaining-balance'))),
+    );
+
+    expect(tarjeta.color, tema.colorScheme.surfaceContainerLow);
+    expect(tarjeta.color, isNot(const Color(0xFFF0F5F1)));
+  });
+
+  testWidgets('summary chart compares the number of incomes and expenses', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'ingresos': jsonEncode([
+        {
+          'descripcion': 'Nómina',
+          'importe': 2000.0,
+          'categoria': 'Salario',
+          'fecha': '2026-01-02T00:00:00.000',
+          'recibido': true,
+        },
+        {
+          'descripcion': 'Venta',
+          'importe': 150.0,
+          'categoria': 'Ventas',
+          'fecha': '2026-01-03T00:00:00.000',
+          'recibido': true,
+        },
+      ]),
+      'gastos': jsonEncode([
+        {
+          'descripcion': 'Alquiler',
+          'importe': 500.0,
+          'categoria': 'Vivienda',
+          'fecha': '2026-01-04T00:00:00.000',
+          'pagado': true,
+        },
+      ]),
+    });
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Resumen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gráficas'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cantidad de movimientos registrados'), findsOneWidget);
+    expect(find.byKey(const Key('income-count')), findsOneWidget);
+    expect(find.byKey(const Key('expense-count')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('income-count'))).data,
+      '2',
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('expense-count'))).data,
+      '1',
+    );
   });
 
   testWidgets('new income and expense buttons use the same style', (
@@ -473,6 +555,68 @@ void main() {
     expect(find.text('Cuaderno'), findsOneWidget);
   });
 
+  testWidgets('searches and filters expenses by description and category', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'gastos': jsonEncode([
+        {
+          'descripcion': 'Factura de luz',
+          'importe': 48.75,
+          'categoria': 'Servicios',
+          'fecha': '2026-12-13T00:00:00.000',
+          'pagado': true,
+        },
+        {
+          'descripcion': 'Abono transporte',
+          'importe': 32.0,
+          'categoria': 'Transporte',
+          'fecha': '2026-12-15T00:00:00.000',
+          'pagado': false,
+        },
+        {
+          'descripcion': 'Compra semanal',
+          'importe': 64.5,
+          'categoria': 'Alimentación',
+          'fecha': '2026-12-17T00:00:00.000',
+          'pagado': true,
+        },
+      ]),
+    });
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('expense-search-field')),
+      'FACTURA',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Factura de luz'), findsOneWidget);
+    expect(find.text('Abono transporte'), findsNothing);
+    expect(find.text('Compra semanal'), findsNothing);
+
+    await tester.enterText(find.byKey(const Key('expense-search-field')), '');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('expense-category-filter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Transporte').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Abono transporte'), findsOneWidget);
+    expect(find.text('Factura de luz'), findsNothing);
+    expect(find.text('Compra semanal'), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilterChip, 'Pagados'));
+    await tester.pumpAndSettle();
+    expect(find.text('No se encontraron gastos'), findsOneWidget);
+    await tester.tap(find.text('Limpiar filtros'));
+    await tester.pumpAndSettle();
+    expect(find.text('Factura de luz'), findsOneWidget);
+    expect(find.text('Abono transporte'), findsOneWidget);
+    expect(find.text('Compra semanal'), findsOneWidget);
+  });
+
   testWidgets('long press edits and persists an expense', (
     WidgetTester tester,
   ) async {
@@ -582,7 +726,7 @@ void main() {
     await tester.tap(find.text('Eliminar').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Bienvenido'), findsOneWidget);
+    expect(find.text('Aún no tienes gastos'), findsOneWidget);
     preferencias = await SharedPreferences.getInstance();
     gastosGuardados =
         jsonDecode(preferencias.getString('gastos')!) as List<dynamic>;
